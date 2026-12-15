@@ -77,6 +77,15 @@ public class Simulation : MonoBehaviour {
             var sub=d.Create(); sub.Start(); input=sub.running; Log(d.id+" running="+input);
         }
         yield return Capture("menu");
+        var eye=Camera.main;
+        foreach(var r in FindObjectsOfType<Renderer>()) {
+            var l=r as LineRenderer;
+            if (!l && (eye==null || r.bounds.SqrDistance(eye.transform.position)>0.25f)) continue;
+            Log("render "+r.name+" parent="+r.transform.parent?.name+" type="+r.GetType().Name+" material="+r.sharedMaterial?.name+" size="+r.bounds.size+" active="+r.enabled+" width="+l?.startWidth+" count="+l?.positionCount);
+            if(l) l.forceRenderingOff=true;
+        }
+        yield return Capture("without-lines");
+        foreach(var r in FindObjectsOfType<Renderer>()) if(r is LineRenderer) r.forceRenderingOff=false;
         TimerSettings.setTime=180f;
         SceneManager.LoadScene("Keyboard");
         yield return Capture("keyboard");
