@@ -1,0 +1,27 @@
+name: Transfer verified RC2 to draft
+on:
+  push:
+    branches: [windows-rc2-transfer]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  transfer:
+    if: github.repository == 'joethegrapedev/VR-content' && github.actor == 'joethegrapedev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49588069097
+          name: simulation
+      - name: Verify and transfer only the tested game ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: joethegrapedev/VR-content
+        run: |
+          set -eu
+          echo '9e753f7e8cdaaf448157ad0f63cedc5c8c9acb7dacd7ec19b1e199da4c45aba3  VR-Warehouse-Windows.zip' | sha256sum -c -
+          gh api repos/joethegrapedev/VR-content/releases/483540491 | jq -e '.draft and .prerelease and .tag_name=="windows-link-v1-rc2" and .target_commitish=="6153055d942ef427892c1e5b7cafa9b42aedcaa1"'
+          gh release upload windows-link-v1-rc2 VR-Warehouse-Windows.zip
