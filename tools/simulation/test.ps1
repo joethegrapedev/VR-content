@@ -9,6 +9,7 @@ $d = Resolve-Path player/RSAF_VRWarehouse_Data
 $m = "$d/Managed"
 $compiler = (Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/2022/*/MSBuild/Current/Bin/Roslyn/csc.exe')[0].FullName
 $refs = Get-ChildItem "$m/*.dll" | ForEach-Object { "/reference:$($_.FullName)" }
+. ./tools/simulation/build.ps1
 & $compiler /noconfig /nostdlib /target:library "/out:$m/Simulation.dll" @refs tools/simulation/Simulation.cs
 if ($LASTEXITCODE) { throw 'Compile failed' }
 $a = Get-Content "$d/ScriptingAssemblies.json" -Raw | ConvertFrom-Json
@@ -32,4 +33,5 @@ try {
 } finally {
     Get-Content "$e/player.log" | Select-String 'SIM:|Exception|[Mm]ock|Renderer:|[Ff]ailed' | Select-Object -First 60
 }
-if (!(Test-Path "$e/complete")) { throw 'Incomplete simulation' }
+if (!(Test-Path "$e/complete") -or $p.ExitCode -ne 0) { throw 'Incomplete simulation' }
+Move-Item ../RC2.zip "$e/VR-Warehouse-Windows.zip"

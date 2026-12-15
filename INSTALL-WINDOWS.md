@@ -6,7 +6,7 @@ The game runs on the Windows laptop. USB carries PC VR to the Quest 2. HDMI dupl
 
 1. Check the laptop's exact GPU and Windows version against [Meta's PC requirements](https://www.meta.com/help/quest/140991407990979/). Plug the laptop into power and update its graphics driver.
 2. Install [Meta Horizon Link for Windows](https://www.meta.com/quest/setup/), sign in and complete setup. Update and charge the Quest 2 and check both Touch controllers.
-3. Download **VR-Warehouse-Windows.zip** from the [Windows prerelease](https://github.com/joethegrapedev/VR-content/releases/tag/windows-link-v1-rc1). Skip the source archives and Android APK. Right-click the ZIP and choose **Extract All** to a new folder under Documents. Allow 4 GB of free space. Never overwrite an earlier session folder.
+3. Download **VR-Warehouse-Windows.zip** from the [Windows prerelease](https://github.com/joethegrapedev/VR-content/releases/tag/windows-link-v1-rc2). Skip the source archives and Android APK. Right-click the ZIP and choose **Extract All** to a new folder under Documents. Allow 4 GB of free space. Never overwrite an earlier session folder.
 4. Double-click **Check-Install.cmd**. It checks the game files and write access. Close Excel and any running copy of Warehouse first. This version uses the native Oculus runtime. No Unity editor, Developer Mode, ADB or OpenXR runtime change is needed.
 
 ## Start each session

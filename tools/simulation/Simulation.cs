@@ -77,15 +77,6 @@ public class Simulation : MonoBehaviour {
             var sub=d.Create(); sub.Start(); input=sub.running; Log(d.id+" running="+input);
         }
         yield return Capture("menu");
-        var eye=Camera.main;
-        foreach(var r in FindObjectsOfType<Renderer>()) {
-            var l=r as LineRenderer;
-            if (!l && (eye==null || r.bounds.SqrDistance(eye.transform.position)>0.25f)) continue;
-            Log("render "+r.name+" parent="+r.transform.parent?.name+" type="+r.GetType().Name+" material="+r.sharedMaterial?.name+" size="+r.bounds.size+" active="+r.enabled+" width="+l?.startWidth+" count="+l?.positionCount);
-            if(l) l.forceRenderingOff=true;
-        }
-        yield return Capture("without-lines");
-        foreach(var r in FindObjectsOfType<Renderer>()) if(r is LineRenderer) r.forceRenderingOff=false;
         TimerSettings.setTime=180f;
         SceneManager.LoadScene("Keyboard");
         yield return Capture("keyboard");
@@ -153,12 +144,14 @@ public class Simulation : MonoBehaviour {
         FindObjectOfType<DetectPlayer>(true).SendMessage("OnTriggerEnter",hit);
         yield return null;
         yield return null;
-        timer.countdown=TimerSettings.setTime;
+        timer.countdown=TimerSettings.setTime-0.1f;
+        for(int i=0;i<90 && timer.countdown<TimerSettings.setTime;i++) yield return null;
         for(int i=0;i<4;i++) yield return null;
         using(var f=File.OpenRead(Path.Combine(Application.dataPath,"Output/RSAF_Leaderboard.xls"))) {
             var row=new HSSFWorkbook(f).GetSheetAt(0).GetRow(1);
             Log("timeout row="+row.GetCell(1)+" "+row.GetCell(2)+" "+row.GetCell(3)+" "+row.GetCell(4));
-            if(row.GetCell(4).ToString()!="0/13") throw new System.Exception("Unexpected timeout task count");
+            if(row.GetCell(4).ToString()!="0/13" || row.GetCell(3).ToString()!="DNF" || timer.TMP_Text.text!="DNF" || timer.finished)
+                throw new System.Exception("Timeout must be DNF in workbook and wrist display");
         }
         File.WriteAllText(Path.Combine(dir,"complete"),"ok");
         Application.Quit();
