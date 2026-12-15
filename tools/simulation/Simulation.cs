@@ -17,16 +17,18 @@ public class Simulation : MonoBehaviour {
         go.AddComponent<Simulation>();
     }
     IEnumerator Capture(string label) {
-        for(int i=0;i<6;i++) yield return null;
+        for(int i=0;i<3;i++) yield return null;
         Log(label+" scene="+SceneManager.GetActiveScene().name+" cameras="+Camera.allCamerasCount+" stereo="+XRSettings.isDeviceActive);
         ScreenCapture.CaptureScreenshot(Path.Combine(dir,label+".png"));
-        for(int i=0;i<4;i++) yield return null;
+        for(int i=0;i<2;i++) yield return null;
     }
     float bootTime;
     void Awake(){bootTime=Time.realtimeSinceStartup;}
-    void Update(){if(Time.realtimeSinceStartup-bootTime>115) Application.Quit(3);}
+    void Update(){if(Time.realtimeSinceStartup-bootTime>420) Application.Quit(3);}
     IEnumerator Start() {
         Application.runInBackground=true;
+        XRSettings.eyeTextureResolutionScale=0.4f;
+        QualitySettings.SetQualityLevel(0);
         yield return null;
         var displays = new List<XRDisplaySubsystemDescriptor>();
         SubsystemManager.GetSubsystemDescriptors(displays);
