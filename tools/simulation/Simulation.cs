@@ -131,7 +131,7 @@ public class Simulation : MonoBehaviour {
             var sheet=new HSSFWorkbook(f).GetSheetAt(0);
             var row=sheet.GetRow(1);
             Log("row="+row.GetCell(1)+" "+row.GetCell(2)+" "+row.GetCell(3)+" "+row.GetCell(4));
-            if(display && input && row.GetCell(1).ToString().ToUpperInvariant()=="VRTEST" && row.GetCell(2).NumericCellValue==510 && row.GetCell(4).ToString()=="13/13") Log("score verified"); else throw new System.Exception("Unexpected score");
+            if(display && input && row.GetCell(1).ToString().TrimEnd('\u200B').ToUpperInvariant()=="VRTEST" && row.GetCell(2).NumericCellValue==510 && row.GetCell(4).ToString()=="13/13") Log("score verified"); else throw new System.Exception("Unexpected score");
         }
         TimerSettings.setTime=600f;
         SceneManager.LoadScene("5SD Map");
