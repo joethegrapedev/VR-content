@@ -25,7 +25,15 @@ function Test-Checksums {
         $seen[$relative] = $true
         $file = Join-Path $PSScriptRoot $relative
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $relative." }
-        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
+        $hasher = [System.Security.Cryptography.SHA256]::Create()
+        $stream = [IO.File]::OpenRead($file)
+        try {
+            $actual = [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '')
+        } finally {
+            $stream.Dispose()
+            $hasher.Dispose()
+        }
+        if ($actual -ne $expected) {
             throw "Checksum mismatch for $relative. Extract a fresh Windows release."
         }
     }

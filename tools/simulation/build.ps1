@@ -14,7 +14,7 @@ $a | ConvertTo-Json -Compress | Set-Content "$d/ScriptingAssemblies.json" -Encod
 $b = Get-Content "$d/RuntimeInitializeOnLoads.json" -Raw | ConvertFrom-Json
 $b.root += @{assemblyName='WarehouseRays'; nameSpace=''; className='WarehouseRays'; methodName='Boot'; loadTypes=0; isUnityClass=$true}
 $b | ConvertTo-Json -Depth 6 -Compress | Set-Content "$d/RuntimeInitializeOnLoads.json" -Encoding utf8NoBOM
-Copy-Item INSTALL-WINDOWS.md player/
+Copy-Item INSTALL-WINDOWS.md,Warehouse.ps1 player/
 python tools/simulation/package.py
 if ($LASTEXITCODE) { throw 'Packaging failed' }
 & .\player\Start-Warehouse.cmd -Check
