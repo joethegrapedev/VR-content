@@ -1,0 +1,21 @@
+name: Windows Link package
+on:
+  push:
+    branches: [windows-quest-link]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Package clean player and verify payload
+        run: python tools/package_windows.py
+      - name: Check extracted files, negative cases and Unity startup
+        shell: powershell
+        run: ./tools/test_windows.ps1
