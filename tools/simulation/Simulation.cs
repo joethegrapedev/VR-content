@@ -22,6 +22,9 @@ public class Simulation : MonoBehaviour {
         ScreenCapture.CaptureScreenshot(Path.Combine(dir,label+".png"));
         for(int i=0;i<4;i++) yield return null;
     }
+    float bootTime;
+    void Awake(){bootTime=Time.realtimeSinceStartup;}
+    void Update(){if(Time.realtimeSinceStartup-bootTime>115) Application.Quit(3);}
     IEnumerator Start() {
         Application.runInBackground=true;
         yield return null;
@@ -40,22 +43,38 @@ public class Simulation : MonoBehaviour {
         TimerSettings.setTime=180f;
         SceneManager.LoadScene("Keyboard");
         yield return Capture("keyboard");
-        var kb=FindObjectOfType<Keyboards>();
-        if(kb!=null) kb.InsertChar("VRTEST");
-        File.WriteAllText(Path.Combine(Application.dataPath,"_MyProject/saves/PlayerInfo.json"),"{\"Player\":\"VRTEST\"}");
-        SceneManager.LoadScene("5SD Map");
+        var keys = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        foreach(var key in new[]{UnityEngine.InputSystem.Key.V,UnityEngine.InputSystem.Key.R,UnityEngine.InputSystem.Key.T,UnityEngine.InputSystem.Key.E,UnityEngine.InputSystem.Key.S,UnityEngine.InputSystem.Key.T,UnityEngine.InputSystem.Key.Enter}) {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+            yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return null;
+        }
+        yield return null;
+        Log("after typing "+SceneManager.GetActiveScene().name);
+        if(SceneManager.GetActiveScene().name!="5SD Map") { Application.Quit(2); yield break; }
         yield return Capture("warehouse");
         var timer=FindObjectOfType<MyRuntimeTest>();
         if(timer==null) { Log("no timer"); Application.Quit(1); yield break; }
         Log("timer="+timer.countdown+" tasks="+timer.tasks+" limit="+TimerSettings.setTime);
-        timer.countdown=TimerSettings.setTime;
-        yield return Capture("timeout");
+        var seen=new HashSet<string>();
+        foreach (var option in FindObjectsOfType<OptionBox>(true)) {
+            if(option.savescript!=timer || !option.taskObject || !seen.Add(option.taskObject.name)) continue;
+            for(var t=option.transform;t!=null;t=t.parent) t.gameObject.SetActive(true);
+            yield return null;
+            if(seen.Count==1) option.WrongOption();
+            option.CorrectOption();
+            Log(option.taskObject.name+" tasks="+timer.tasks+" points="+option.scorescript.Total);
+            yield return null;
+        }
+
+        yield return Capture("completed");
         var path=Path.Combine(Application.dataPath,"Output/RSAF_VIP_Leaderboard.xls");
         using(var f=File.OpenRead(path)) {
             var sheet=new HSSFWorkbook(f).GetSheetAt(0);
             var row=sheet.GetRow(1);
             Log("row="+row.GetCell(1)+" "+row.GetCell(2)+" "+row.GetCell(3)+" "+row.GetCell(4));
-            if(display && input && row.GetCell(1).ToString()=="VRTEST") File.WriteAllText(Path.Combine(dir,"complete"),"ok");
+            if(display && input && row.GetCell(1).ToString().ToUpperInvariant()=="VRTEST" && row.GetCell(2).NumericCellValue==510 && row.GetCell(4).ToString()=="13/13") File.WriteAllText(Path.Combine(dir,"complete"),"ok");
         }
         Application.Quit();
     }

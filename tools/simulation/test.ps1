@@ -21,7 +21,14 @@ $b | ConvertTo-Json -Depth 6 -Compress | Set-Content "$d/RuntimeInitializeOnLoad
 cd player
 $p = Start-Process .\RSAF_VRWarehouse.exe -ArgumentList "-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile $e/player.log" -PassThru
 try {
-    if (!$p.WaitForExit(240000)) { $p.Kill(); throw 'Timed out' }
+    for($i=0; $i -lt 90; $i++) {
+        if ($p.WaitForExit(2000)) { break }
+        if(Test-Path "$e/player.log") {
+            $log = Get-Content "$e/player.log" -Raw
+            if ($log -match 'Exception:|Crash!!!|Failed to initialize graphics' -or ($i -gt 23 -and $log -notmatch 'SIM: boot')) { break }
+        }
+    }
+    if (!$p.HasExited) { $p.Kill(); throw 'Simulation failed or stalled' }
 } finally {
     Get-Content "$e/player.log" | Select-String 'SIM:|Exception|[Mm]ock|Renderer:|[Ff]ailed' | Select-Object -First 60
 }
