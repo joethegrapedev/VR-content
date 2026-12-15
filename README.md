@@ -1,5 +1,13 @@
 # RSAF VR Warehouse Safety
 
+## Windows laptop + Quest 2 by USB + HDMI
+
+[Download the Windows prerelease](https://github.com/joethegrapedev/VR-content/releases/tag/windows-link-v1-rc1) and follow [the Windows instructions](INSTALL-WINDOWS.md). Extract the whole Windows ZIP, run **Check-Install.cmd**, start wired Link inside the headset, then run **Start-Warehouse.cmd**. Use **Show-Mirror.cmd** if the game window is unsuitable for projection. Scores stay on the laptop. Physical Quest and projector verification is pending.
+
+This package uses the original Windows game with its UnityPlayer.dll updated by [Unity Application Patcher 1.3.3](https://unity.com/security/sept-2025-01/remediation). To package from a clean checkout, use Git LFS, Python 3.10+ and `python tools/package_windows.py`. Find the ZIP and SHA-256 file in Builds. The Windows workflow tests the extracted package and Unity startup without graphics.
+
+## Standalone Quest edition
+
 A virtual-reality warehouse safety training app for Meta Quest headsets. A trainee
 walks through a warehouse, finds thirteen safety hazards, and is scored on how many
 they identify and how quickly. Results are saved to a spreadsheet on the headset.
@@ -9,7 +17,7 @@ once it is installed.
 
 ---
 
-## Install it on a headset
+## Install the standalone APK on a headset
 
 **You do not need to understand code, Unity, or git to do this.**
 
