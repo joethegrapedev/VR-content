@@ -59,6 +59,23 @@ public class Simulation : MonoBehaviour {
         var timer=FindObjectOfType<MyRuntimeTest>();
         if(timer==null) { Log("no timer"); Application.Quit(1); yield break; }
         Log("timer="+timer.countdown+" tasks="+timer.tasks+" limit="+TimerSettings.setTime);
+        foreach(var ppe in FindObjectsOfType<WearPPE>(true)) {
+            if(!ppe.PPEGameobject || ppe.PPEGameobject.tag!="CorrectPPE") continue;
+            ppe.CheckPPEType();
+            Log("PPE door enabled="+ppe.DoorScript.enabled);
+            break;
+        }
+        var exit=FindObjectOfType<DetectPlayer>(true);
+        if(!exit) throw new System.Exception("No room exit");
+        var player=new GameObject("Simulated player");
+        player.tag="Player";
+        var body=player.AddComponent<BoxCollider>();
+        body.enabled=false;
+        exit.SendMessage("OnTriggerEnter",body);
+        yield return null;
+        yield return null;
+        Log("timer started="+timer.enabled+" elapsed="+timer.countdown);
+        if(!timer.enabled) throw new System.Exception("No timer");
         var seen=new HashSet<string>();
         foreach (var option in FindObjectsOfType<OptionBox>(true)) {
             if(option.savescript!=timer || !option.taskObject || !seen.Add(option.taskObject.name)) continue;
@@ -70,6 +87,7 @@ public class Simulation : MonoBehaviour {
             yield return null;
         }
 
+        Log("unique hazards="+seen.Count);
         yield return Capture("completed");
         var path=Path.Combine(Application.dataPath,"Output/RSAF_VIP_Leaderboard.xls");
         using(var f=File.OpenRead(path)) {
