@@ -139,14 +139,20 @@ public class Simulation : MonoBehaviour {
         yield return WaitForMenu();
         CheckRow("RSAF_VIP_Leaderboard.xls","early");
 
-        yield return NewPlayer("expired",600);
-        timer=FindObjectOfType<MyRuntimeTest>();
-        yield return CheckClock(timer);
-        timer.countdown=TimerSettings.setTime-0.1f;
-        for(int i=0;i<90 && timer.finished;i++) yield return null;
-        CheckDNF(timer);
-        yield return WaitForMenu();
-        CheckRow("RSAF_Leaderboard.xls","expired");
+        foreach(var duration in new[]{600,180}) {
+            var name="expired"+duration;
+            yield return NewPlayer(name,duration);
+            timer=FindObjectOfType<MyRuntimeTest>();
+            yield return CheckClock(timer);
+            timer.countdown=TimerSettings.setTime-0.1f;
+            Log("before expiry "+timer.countdown+" finished field="+timer.finished);
+            for(int i=0;i<90 && timer.countdown<duration;i++) yield return null;
+            Log("crossing "+timer.countdown+" display="+timer.TMP_Text.text);
+            if(timer.countdown!=duration) throw new System.Exception("Clock missed limit");
+            CheckDNF(timer);
+            yield return WaitForMenu();
+            CheckRow(duration==600 ? "RSAF_Leaderboard.xls" : "RSAF_VIP_Leaderboard.xls",name);
+        }
         File.WriteAllText(Path.Combine(dir,"complete"),"ok");
         Application.Quit();
     }
@@ -159,9 +165,9 @@ public class Simulation : MonoBehaviour {
             if(!ppe.DoorScript.enabled) throw new System.Exception("Door still locked");
             break;
         }
-        for(int i=0;i<160 && timer.countdown<1.05f;i++) yield return null;
+        for(int i=0;i<160 && timer.countdown<2.05f;i++) yield return null;
         Log("PPE clock "+timer.TMP_Text.text+" limit="+TimerSettings.setTime+" elapsed="+timer.countdown);
-        if(timer.countdown<1 || timer.TMP_Text.text=="00:00") throw new System.Exception("Wrist clock stopped");
+        if(timer.countdown<2 || timer.TMP_Text.text!="00:02") throw new System.Exception("Wrist clock stopped");
         var pause=FindObjectOfType<PauseMenu>(true);
         float before=timer.countdown;
         pause.DisplayWristUI();
