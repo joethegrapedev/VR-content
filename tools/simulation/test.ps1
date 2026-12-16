@@ -34,4 +34,4 @@ try {
     Get-Content "$e/player.log" | Select-String 'SIM:|Exception|[Mm]ock|Renderer:|[Ff]ailed' | Select-Object -First 60
 }
 if (!(Test-Path "$e/complete") -or $p.ExitCode -ne 0) { throw 'Incomplete simulation' }
-Move-Item ../RC2.zip "$e/VR-Warehouse-Windows.zip"
+Move-Item ../RC3.zip "$e/VR-Warehouse-Windows.zip"

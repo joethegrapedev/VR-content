@@ -17,6 +17,7 @@ public sealed class WarehouseRays : MonoBehaviour {
     }
     void OnDisable() { SceneManager.sceneLoaded-=Scan; }
     void Scan(Scene scene, LoadSceneMode mode) {
+        WarehouseSession.Enter(this,scene);
         rays.Clear();
         foreach(var l in FindObjectsOfType<LineRenderer>(true)) {
             if((l.name=="Controller (left)" || l.name=="Controller (right)") &&

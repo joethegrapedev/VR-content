@@ -2,9 +2,9 @@
 
 ## Windows laptop + Quest 2 by USB + HDMI
 
-[Download the Windows prerelease](https://github.com/joethegrapedev/VR-content/releases/tag/windows-link-v1-rc2) and follow [the Windows instructions](INSTALL-WINDOWS.md). Extract the whole Windows ZIP, run **Check-Install.cmd**, start wired Link inside the headset, then run **Start-Warehouse.cmd**. Use **Show-Mirror.cmd** if the game window is unsuitable for projection. Scores stay on the laptop. Physical Quest and projector verification is pending.
+[Download the Windows prerelease](https://github.com/joethegrapedev/VR-content/releases/tag/windows-link-v1-rc3) and follow [the Windows instructions](INSTALL-WINDOWS.md). Extract the whole Windows ZIP, run **Check-Install.cmd**, start wired Link inside the headset, then run **Start-Warehouse.cmd**. Use **Show-Mirror.cmd** if the game window is unsuitable for projection. Scores stay on the laptop. Physical Quest and projector verification is pending.
 
-This package uses the original Windows game with its UnityPlayer.dll updated by [Unity Application Patcher 1.3.3](https://unity.com/security/sept-2025-01/remediation). For RC2 the Windows simulation workflow runs `tools/simulation/test.ps1` against the pinned RC1 package. It builds the timeout and controller fixes before adding test instrumentation to the disposable game copy. The original packaging script alone does not include these changes.
+This package uses the original Windows game with its UnityPlayer.dll updated by [Unity Application Patcher 1.3.3](https://unity.com/security/sept-2025-01/remediation). For RC3 the Windows simulation workflow runs `tools/simulation/test.ps1` against the pinned RC1 package. It builds the timeout and controller fixes before adding test instrumentation to the disposable game copy. The original packaging script alone does not include these changes.
 
 ## Standalone Quest edition
 

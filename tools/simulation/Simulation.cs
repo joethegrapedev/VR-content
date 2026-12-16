@@ -94,23 +94,7 @@ public class Simulation : MonoBehaviour {
         var timer=FindObjectOfType<MyRuntimeTest>();
         if(timer==null) { Log("no timer"); Application.Quit(1); yield break; }
         Log("timer="+timer.countdown+" tasks="+timer.tasks+" limit="+TimerSettings.setTime);
-        foreach(var ppe in FindObjectsOfType<WearPPE>(true)) {
-            if(!ppe.PPEGameobject || ppe.PPEGameobject.tag!="CorrectPPE") continue;
-            ppe.CheckPPEType();
-            Log("PPE door enabled="+ppe.DoorScript.enabled);
-            break;
-        }
-        var exit=FindObjectOfType<DetectPlayer>(true);
-        if(!exit) throw new System.Exception("No room exit");
-        var player=new GameObject("Simulated player");
-        player.tag="Player";
-        var body=player.AddComponent<BoxCollider>();
-        body.enabled=false;
-        exit.SendMessage("OnTriggerEnter",body);
-        yield return null;
-        yield return null;
-        Log("timer started="+timer.enabled+" elapsed="+timer.countdown);
-        if(!timer.enabled) throw new System.Exception("No timer");
+        yield return CheckClock(timer);
         var options=FindObjectsOfType<OptionBox>(true);
         yield return InspectFloor(options);
         var seen=new HashSet<string>();
@@ -125,7 +109,7 @@ public class Simulation : MonoBehaviour {
         }
 
         Log("unique hazards="+seen.Count);
-        yield return Capture("completed");
+        yield return WaitForMenu();
         var path=Path.Combine(Application.dataPath,"Output/RSAF_VIP_Leaderboard.xls");
         using(var f=File.OpenRead(path)) {
             var sheet=new HSSFWorkbook(f).GetSheetAt(0);
@@ -133,27 +117,92 @@ public class Simulation : MonoBehaviour {
             Log("row="+row.GetCell(1)+" "+row.GetCell(2)+" "+row.GetCell(3)+" "+row.GetCell(4));
             if(display && input && row.GetCell(1).ToString().TrimEnd('\u200B').ToUpperInvariant()=="VRTEST" && row.GetCell(2).NumericCellValue==510 && row.GetCell(4).ToString()=="13/13") Log("score verified"); else throw new System.Exception("Unexpected score");
         }
-        TimerSettings.setTime=600f;
-        SceneManager.LoadScene("5SD Map");
-        for(int i=0;i<4;i++) yield return null;
+        // Exercise the reported path with a fresh 10-minute player and no door trigger.
+        yield return NewPlayer("manual",600);
         timer=FindObjectOfType<MyRuntimeTest>();
-        var timeoutPlayer=new GameObject("Simulated player");
-        timeoutPlayer.tag="Player";
-        var hit=timeoutPlayer.AddComponent<BoxCollider>();
-        hit.enabled=false;
-        FindObjectOfType<DetectPlayer>(true).SendMessage("OnTriggerEnter",hit);
-        yield return null;
-        yield return null;
+        yield return CheckClock(timer);
+        var pause=FindObjectOfType<PauseMenu>(true);
+        pause.DisplayWristUI();
+        if(Time.timeScale!=0 || !pause.endButton.activeSelf) throw new System.Exception("Pause did not open");
+        pause.EndGame();
+        pause.EndGame();
+        CheckDNF(timer);
+        yield return WaitForMenu();
+        CheckRow("RSAF_Leaderboard.xls","manual");
+
+        yield return NewPlayer("early",180);
+        timer=FindObjectOfType<MyRuntimeTest>();
+        pause=FindObjectOfType<PauseMenu>(true);
+        pause.DisplayWristUI();
+        pause.EndGame();
+        CheckDNF(timer);
+        yield return WaitForMenu();
+        CheckRow("RSAF_VIP_Leaderboard.xls","early");
+
+        yield return NewPlayer("expired",600);
+        timer=FindObjectOfType<MyRuntimeTest>();
+        yield return CheckClock(timer);
         timer.countdown=TimerSettings.setTime-0.1f;
-        for(int i=0;i<90 && timer.countdown<TimerSettings.setTime;i++) yield return null;
-        for(int i=0;i<4;i++) yield return null;
-        using(var f=File.OpenRead(Path.Combine(Application.dataPath,"Output/RSAF_Leaderboard.xls"))) {
-            var row=new HSSFWorkbook(f).GetSheetAt(0).GetRow(1);
-            Log("timeout row="+row.GetCell(1)+" "+row.GetCell(2)+" "+row.GetCell(3)+" "+row.GetCell(4));
-            if(row.GetCell(4).ToString()!="0/13" || row.GetCell(3).ToString()!="DNF" || timer.TMP_Text.text!="DNF" || timer.finished)
-                throw new System.Exception("Timeout must be DNF in workbook and wrist display");
-        }
+        for(int i=0;i<90 && timer.finished;i++) yield return null;
+        CheckDNF(timer);
+        yield return WaitForMenu();
+        CheckRow("RSAF_Leaderboard.xls","expired");
         File.WriteAllText(Path.Combine(dir,"complete"),"ok");
         Application.Quit();
+    }
+
+    IEnumerator CheckClock(MyRuntimeTest timer) {
+        if(timer.countdown!=0) throw new System.Exception("Timer started before PPE");
+        foreach(var ppe in FindObjectsOfType<WearPPE>(true)) {
+            if(!ppe.PPEGameobject || ppe.PPEGameobject.tag!="CorrectPPE") continue;
+            ppe.CheckPPEType();
+            if(!ppe.DoorScript.enabled) throw new System.Exception("Door still locked");
+            break;
+        }
+        for(int i=0;i<160 && timer.countdown<1.05f;i++) yield return null;
+        Log("PPE clock "+timer.TMP_Text.text+" limit="+TimerSettings.setTime+" elapsed="+timer.countdown);
+        if(timer.countdown<1 || timer.TMP_Text.text=="00:00") throw new System.Exception("Wrist clock stopped");
+        var pause=FindObjectOfType<PauseMenu>(true);
+        float before=timer.countdown;
+        pause.DisplayWristUI();
+        yield return null;
+        yield return null;
+        if(Time.timeScale!=0 || timer.countdown!=before) throw new System.Exception("Pause failed");
+        pause.DisplayWristUI();
+        yield return null;
+        yield return null;
+        if(timer.countdown<=before) throw new System.Exception("Resume failed");
+        Log("Pause and resume verified");
+    }
+    IEnumerator NewPlayer(string name,int limit) {
+        File.WriteAllText(Path.Combine(Application.dataPath,"_MyProject/saves/PlayerInfo.json"),"{\"Player\":\""+name+"\"}");
+        TimerSettings.setTime=limit;
+        SceneManager.LoadScene("5SD Map");
+        for(int i=0;i<4;i++) yield return null;
+        Log("Next player "+name);
+    }
+    void CheckDNF(MyRuntimeTest timer) {
+        if(timer.finished || timer.TMP_Text.text!="DNF") throw new System.Exception("Wrist DNF missing");
+    }
+    void CheckRow(string file,string name) {
+        using(var f=File.OpenRead(Path.Combine(Application.dataPath,"Output",file))) {
+            var sheet=new HSSFWorkbook(f).GetSheetAt(0);
+            int n=0;
+            for(int i=1;i<=sheet.LastRowNum;i++) {
+                var row=sheet.GetRow(i);
+                if(row==null || row.GetCell(1)?.ToString()!=name) continue;
+                Log("saved "+name+" "+row.GetCell(3)+" "+row.GetCell(4));
+                if(row.GetCell(3).ToString()!="DNF" || row.GetCell(4).ToString()!="0/13") throw new System.Exception("Incorrect DNF");
+                n++;
+            }
+            if(n!=1) throw new System.Exception("Unexpected rows for "+name+": "+n);
+        }
+    }
+    IEnumerator WaitForMenu() {
+        var until=Time.realtimeSinceStartup+25;
+        while(SceneManager.GetActiveScene().name!="Menu" && Time.realtimeSinceStartup<until) yield return null;
+        yield return null;
+        if(SceneManager.GetActiveScene().name!="Menu" || Time.timeScale!=1 || AudioListener.pause) throw new System.Exception("Menu did not reset");
+        Log("Back at menu, clock and audio reset");
     }
 }

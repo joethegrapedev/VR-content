@@ -1,12 +1,12 @@
+& $compiler /noconfig /nostdlib /target:library "/out:$m/WarehouseRays.dll" @refs tools/simulation/WarehouseRays.cs tools/simulation/WarehouseSession.cs
+if ($LASTEXITCODE) { throw 'Ray compiler failed' }
 # Compile and apply the changes before any test assembly or test data exists.
 & $compiler /noconfig /nostdlib /target:exe /out:Patch.exe @refs tools/simulation/Patch.cs
 if ($LASTEXITCODE) { throw 'Patch compiler failed' }
 Copy-Item "$m/Unity.Burst.Cecil.dll" .
-& .\Patch.exe "$m/Assembly-CSharp.dll" "$m/game.new"
+& .\Patch.exe "$m/Assembly-CSharp.dll" "$m/game.new" "$m/WarehouseRays.dll"
 if ($LASTEXITCODE) { throw 'Timeout patch failed' }
 Move-Item "$m/game.new" "$m/Assembly-CSharp.dll" -Force
-& $compiler /noconfig /nostdlib /target:library "/out:$m/WarehouseRays.dll" @refs tools/simulation/WarehouseRays.cs
-if ($LASTEXITCODE) { throw 'Ray compiler failed' }
 $a = Get-Content "$d/ScriptingAssemblies.json" -Raw | ConvertFrom-Json
 $a.names += 'WarehouseRays.dll'
 $a.types += 16
