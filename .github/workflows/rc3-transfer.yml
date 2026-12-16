@@ -1,0 +1,56 @@
+name: Verify Windows RC3 release payload
+on:
+  push:
+    branches: [windows-rc3-transfer]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  transfer:
+    if: github.repository == 'joethegrapedev/VR-content' && github.actor == 'joethegrapedev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_REPO: joethegrapedev/VR-content
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49752873311
+          name: simulation
+      - name: Check payload integrity and exclude test components
+        run: |
+          echo 'a1fae73681181107cb8f68e37d80d4ef60d2021cf5461adee1bfa3f033743085  VR-Warehouse-Windows.zip' > VR-Warehouse-Windows.zip.sha256
+          sha256sum -c VR-Warehouse-Windows.zip.sha256
+          mkdir clean
+          unzip -q VR-Warehouse-Windows.zip -d clean
+          cd clean
+          sha256sum -c SHA256SUMS.txt --quiet
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          files={p.as_posix() for p in Path('.').rglob('*') if p.is_file()}
+          entries=Path('SHA256SUMS.txt').read_text().splitlines()
+          assert len(entries)==222
+          assert files=={x[66:] for x in entries}|{'SHA256SUMS.txt','RSAF_VRWarehouse_Data/_MyProject/saves/AudioSettings.json'}
+          assert not any(x.endswith(('.xls','PlayerInfo.json','Simulation.dll','Patch.exe','.log')) for x in files)
+          d=Path('RSAF_VRWarehouse_Data')
+          assert 'Simulation' not in (d/'RuntimeInitializeOnLoads.json').read_text()
+          assert 'Simulation.dll' not in json.loads((d/'ScriptingAssemblies.json').read_text())['names']
+          assert 'xrsdk-pre-init-library=OculusXRPlugin' in (d/'boot.config').read_text()
+          assert 'windows-link-v1-rc3' in Path('INSTALL-WINDOWS.md').read_text()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: |
+            *.png
+            player.log
+            *.sha256
+          retention-days: 3
+      - name: Upload to verified release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/joethegrapedev/VR-content/releases/484471078 | jq -e '.draft and .prerelease and .tag_name=="windows-link-v1-rc3" and .target_commitish=="661822a9e324512f647debfc12d113737faf7419"'
+          gh release upload windows-link-v1-rc3 VR-Warehouse-Windows.zip VR-Warehouse-Windows.zip.sha256 clean/INSTALL-WINDOWS.md
