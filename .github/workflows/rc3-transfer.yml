@@ -35,7 +35,8 @@ jobs:
           assert files=={x[66:] for x in entries}|{'SHA256SUMS.txt','RSAF_VRWarehouse_Data/_MyProject/saves/AudioSettings.json'}
           assert not any(x.endswith(('.xls','PlayerInfo.json','Simulation.dll','Patch.exe','.log')) for x in files)
           d=Path('RSAF_VRWarehouse_Data')
-          assert 'Simulation' not in (d/'RuntimeInitializeOnLoads.json').read_text()
+          names=[x['assemblyName'] for x in json.loads((d/'RuntimeInitializeOnLoads.json').read_text())['root']]
+          assert 'Simulation' not in names and names.count('WarehouseRays')==1
           assert 'Simulation.dll' not in json.loads((d/'ScriptingAssemblies.json').read_text())['names']
           assert 'xrsdk-pre-init-library=OculusXRPlugin' in (d/'boot.config').read_text()
           assert 'windows-link-v1-rc3' in Path('INSTALL-WINDOWS.md').read_text()
